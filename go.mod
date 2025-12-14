@@ -1,4 +1,4 @@
-module github.com/SpringMT/go-sentencepiece
+module github.com/masacento/go-sentencepiece
 
 go 1.22.5
 

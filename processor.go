@@ -8,9 +8,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/SpringMT/go-sentencepiece/internal/model"
-	"github.com/SpringMT/go-sentencepiece/internal/prefixmatcher"
-	"github.com/SpringMT/go-sentencepiece/internal/priorityqueue"
+	"github.com/masacento/go-sentencepiece/internal/model"
+	"github.com/masacento/go-sentencepiece/internal/prefixmatcher"
+	"github.com/masacento/go-sentencepiece/internal/priorityqueue"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -96,10 +96,13 @@ func NewProcessor(protoReader io.Reader) (*Processor, error) {
 			piece.GetType() == model.ModelProto_SentencePiece_USER_DEFINED ||
 			piece.GetType() == model.ModelProto_SentencePiece_UNUSED)
 
-		if isNormalPiece {
-			pieces[piece.GetPiece()] = i
-			maxPieceLength = max(maxPieceLength, len(piece.GetPiece()))
-		} else {
+		// Store ALL tokens in pieces map for proper token lookup
+		// This fixes the issue where Japanese tokens with CONTROL type aren't found
+		pieces[piece.GetPiece()] = i
+		maxPieceLength = max(maxPieceLength, len(piece.GetPiece()))
+
+		// Also store in reserved map for CONTROL and other special tokens
+		if !isNormalPiece {
 			reserved[piece.GetPiece()] = i
 		}
 
@@ -431,8 +434,10 @@ func (proc *Processor) encodeUNIGRAM(text string) []Token {
 			}
 
 			// Look up this substring in the vocabulary
+			// First check in pieces map
 			tokenID, found := proc.pieces[substr]
 			if !found {
+				// Then check in reserved map
 				tokenID, found = proc.reserved[substr]
 			}
 
@@ -450,9 +455,9 @@ func (proc *Processor) encodeUNIGRAM(text string) []Token {
 			}
 		}
 
-		// Also consider unknown token for single rune
+		// Also consider unknown token for single rune ONLY if we haven't found a valid token
 		_, rlen := utf8.DecodeRuneInString(text[i:])
-		if i+rlen <= n && rlen > 0 {
+		if i+rlen <= n && rlen > 0 && dp[i+rlen].backPos == -1 {
 			unkSymbol := text[i : i+rlen]
 			tokenID := proc.unknownID
 			piece := proc.model.GetPieces()[tokenID]
@@ -539,10 +544,12 @@ const (
 // symbolToID finds the right ID for the given textual symbol, or returns
 // proc.unknownID if the symbol is unknown.
 func (proc *Processor) symbolToID(symbol string) int {
-	if id, found := proc.reserved[symbol]; found {
+	// First check in pieces map
+	if id, found := proc.pieces[symbol]; found {
 		return id
 	}
-	if id, found := proc.pieces[symbol]; found {
+	// Then check in reserved map
+	if id, found := proc.reserved[symbol]; found {
 		return id
 	}
 	return proc.unknownID

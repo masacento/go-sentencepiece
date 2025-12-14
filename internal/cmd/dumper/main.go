@@ -11,8 +11,8 @@ import (
 	"os"
 	"unicode"
 
-	"github.com/SpringMT/go-sentencepiece"
-	"github.com/SpringMT/go-sentencepiece/internal/model"
+	"github.com/masacento/go-sentencepiece"
+	"github.com/masacento/go-sentencepiece/internal/model"
 	"google.golang.org/protobuf/encoding/prototext"
 	"google.golang.org/protobuf/proto"
 )

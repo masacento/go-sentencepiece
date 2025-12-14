@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/SpringMT/go-sentencepiece"
+	"github.com/masacento/go-sentencepiece"
 )
 
 func ExampleProcessor_Encode() {

@@ -13,7 +13,7 @@ import (
 	"sync"
 	"syscall/js"
 
-	"github.com/SpringMT/go-sentencepiece"
+	"github.com/masacento/go-sentencepiece"
 )
 
 //go:embed embed_data/tokenizer.model
